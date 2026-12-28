@@ -271,6 +271,61 @@
       padding: 2px 8px;
       margin-left: 6px;
     }
+    .match-box {
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin: 10px 0 12px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .match-box.match-new {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #bae6fd;
+    }
+    .match-box.match-existing {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+    .match-box.match-full, .match-box.match-dup {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+    .req-badge-new {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-left: 6px;
+    }
+    .req-badge-warn {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-left: 6px;
+    }
+    .req-badge-err {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #f87171;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-left: 6px;
+    }
     .item-card-clickable { cursor: pointer; }
     .item-card-clickable:hover { border-color: rgba(56, 189, 248, 0.5); }
 
@@ -536,6 +591,7 @@
 
       <div id="rdInfoGrid" class="req-detail-grid"></div>
       <div id="rdExtraBox" class="req-field hidden" style="margin-bottom:10px;"></div>
+      <div id="rdMatchBox" class="match-box match-new"></div>
 
       <div class="receipt-box">
         <div class="receipt-toolbar">
@@ -557,6 +613,7 @@
 
       <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px; flex-wrap:wrap;">
         <button class="btn btn-danger" id="btnRdReject" type="button">✕ Reddet / Sil</button>
+        <button class="btn hidden" id="btnRdApproveNew" type="button">Yeni Hesap Olarak Aç</button>
         <button class="btn btn-green" id="btnRdApprove" type="button">✓ Onayla &amp; Lisans Aç</button>
       </div>
     </div>
@@ -788,6 +845,20 @@
       const planLabel = { "30": "1 Ay", "90": "3 Ay", "180": "6 Ay", "365": "1 Yıl", "lifetime": "Ömür Boyu" };
       for (const [id, r] of sorted) {
         const receiptData = getReceiptSource(r);
+        const matches = findMatchingAccounts(r);
+        let matchBadge = '<span class="req-badge-new">🆕 Yeni Kullanıcı</span>';
+        if (matches.length) {
+          const top = matches[0];
+          const devCount = (top.acc.devices || []).length;
+          const maxD = top.acc.maxDevices || MAX_DEVICES;
+          if (top.hasExactDevice) {
+            matchBadge = `<span class="req-badge-err">⚠ Cihaz zaten kayıtlı (${devCount}/${maxD})</span>`;
+          } else if (devCount >= maxD) {
+            matchBadge = `<span class="req-badge-err">⚠ Limit dolu (${devCount}/${maxD} cihaz)</span>`;
+          } else {
+            matchBadge = `<span class="req-badge-warn">👤 Mevcut: ${devCount}/${maxD} → ${devCount + 1}. cihaz</span>`;
+          }
+        }
         const div = document.createElement("div");
         div.className = "item-card item-card-clickable";
         div.dataset.openReq = id;
@@ -797,6 +868,7 @@
               <b>${escapeHtml(r.name || "İsimsiz")}</b>
               <span class="pill pill-expired" style="margin-left:6px;">${escapeHtml(planLabel[r.plan] || r.plan || "1 Yıl")}</span>
               ${receiptData ? '<span class="req-badge-ok">📎 Dekont Var</span>' : '<span class="req-badge-miss">Dekont Yok</span>'}
+              ${matchBadge}
               <div class="meta">${escapeHtml(r.email || "—")} • ${escapeHtml(r.phone || "—")} • ${fmtDateTime(r.createdAt)}</div>
               <div style="margin-top:4px;">
                 <span class="code-chip">${escapeHtml(r.deviceCode || "—")}</span>
@@ -1059,7 +1131,39 @@
     });
 
     // Request detail helpers
-    const rdState = { id: null, zoom: 1, rotate: 0, src: "", isPdf: false, ext: "jpg" };
+    const rdState = { id: null, zoom: 1, rotate: 0, src: "", isPdf: false, ext: "jpg", mergeAccId: null };
+
+    function normalizePhone10(p) {
+      const digits = String(p || "").replace(/[^0-9]/g, "");
+      if (digits.length >= 10) return digits.slice(-10);
+      return digits.length >= 7 ? digits : "";
+    }
+
+    function findMatchingAccounts(r) {
+      if (!r) return [];
+      const reqEmail = String(r.email || "").trim().toLowerCase();
+      const reqPhone = normalizePhone10(r.phone);
+      const reqDev = r.deviceCode ? normalizeCode(r.deviceCode) : "";
+      const results = [];
+      for (const [accId, acc] of Object.entries(state.accounts || {})) {
+        const reasons = [];
+        let hasExactDevice = false;
+        const accEmail = String(acc.email || "").trim().toLowerCase();
+        const accPhone = normalizePhone10(acc.phone);
+        const devs = (acc.devices || []).map(d => normalizeCode(d));
+        if (reqDev && devs.includes(reqDev)) {
+          reasons.push("Cihaz Kodu");
+          hasExactDevice = true;
+        }
+        if (reqEmail && accEmail && reqEmail === accEmail) reasons.push("E-posta");
+        if (reqPhone && accPhone && reqPhone === accPhone) reasons.push("Telefon");
+        if (reasons.length) {
+          results.push({ accId, acc, reasons, hasExactDevice });
+        }
+      }
+      results.sort((a, b) => Number(b.hasExactDevice) - Number(a.hasExactDevice));
+      return results;
+    }
 
     function getReceiptSource(r) {
       if (!r) return null;
@@ -1164,6 +1268,60 @@
         extraBox.innerHTML = "";
       }
 
+      // Populate existing user / device matching box
+      const matches = findMatchingAccounts(r);
+      const matchBox = $("rdMatchBox");
+      const btnApprove = $("btnRdApprove");
+      const btnApproveNew = $("btnRdApproveNew");
+      rdState.mergeAccId = null;
+
+      if (!matches.length) {
+        matchBox.className = "match-box match-new";
+        matchBox.innerHTML = `<b>🆕 Yeni Kullanıcı</b> — E-posta, telefon veya cihaz kodu mevcut hesaplarla eşleşmiyor. Onaylandığında <b>1 / ${MAX_DEVICES}</b> cihazlık yeni hesap açılacak.`;
+        btnApprove.textContent = "✓ Onayla & Yeni Hesap Aç";
+        btnApprove.className = "btn btn-green";
+        btnApproveNew.classList.add("hidden");
+      } else {
+        const top = matches[0];
+        const devs = top.acc.devices || [];
+        const maxD = top.acc.maxDevices || MAX_DEVICES;
+        const expText = !top.acc.expiresAt ? "Ömür Boyu" : fmtDateTime(top.acc.expiresAt);
+        const devChips = devs.length
+          ? devs.map(d => `<span class="code-chip" style="margin-right:4px; margin-top:4px; display:inline-block;">${escapeHtml(d)}</span>`).join("")
+          : '<span class="meta">Kayıtlı cihaz yok</span>';
+        const matchListHtml = matches.map(m => {
+          const md = (m.acc.devices || []).length;
+          const mMax = m.acc.maxDevices || MAX_DEVICES;
+          return `<div style="margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.1);">
+            <b>${escapeHtml(m.acc.note || m.accId)}</b>
+            <span class="meta" style="margin-left:6px;">(${escapeHtml(m.accId)} • Eşleşme: ${escapeHtml(m.reasons.join(", "))} • <b>${md}/${mMax} cihaz</b> • Bitiş: ${escapeHtml(!m.acc.expiresAt ? "Ömür Boyu" : fmtDateTime(m.acc.expiresAt))})</span>
+            <div style="margin-top:3px;">${(m.acc.devices || []).map(d => `<span class="code-chip" style="margin-right:4px;">${escapeHtml(d)}</span>`).join("")}</div>
+          </div>`;
+        }).join("");
+
+        if (top.hasExactDevice) {
+          matchBox.className = "match-box match-dup";
+          matchBox.innerHTML = `<b>⚠ Bu cihaz kodu zaten sistemde kayıtlı!</b> Hesap: <b>${escapeHtml(top.acc.note || top.accId)}</b> (${devs.length}/${maxD} cihaz • Bitiş: ${escapeHtml(expText)}). Süreyi uzatmak istiyorsanız mevcut hesaba güncelleyin.${matchListHtml}`;
+          rdState.mergeAccId = top.accId;
+          btnApprove.textContent = "↻ Mevcut Cihazın Süresini Güncelle";
+          btnApprove.className = "btn btn-green";
+          btnApproveNew.classList.remove("hidden");
+        } else if (devs.length >= maxD) {
+          matchBox.className = "match-box match-full";
+          matchBox.innerHTML = `<b>⚠ Cihaz limiti dolu (${devs.length}/${maxD})!</b> Bu kullanıcı mevcut hesabında tüm haklarını doldurmuş. İsterseniz ayrı bir yeni hesap açabilirsiniz.${matchListHtml}`;
+          btnApprove.textContent = "Yeni Hesap Olarak Aç";
+          btnApprove.className = "btn btn-danger";
+          btnApproveNew.classList.add("hidden");
+        } else {
+          matchBox.className = "match-box match-existing";
+          matchBox.innerHTML = `<b>👤 Mevcut Kullanıcı Bulundu!</b> Bu başvuru onaylandığında <b>${escapeHtml(top.acc.note || top.accId)}</b> hesabının <b>${devs.length + 1}. cihazı</b> (${devs.length + 1}/${maxD}) olacak.${matchListHtml}`;
+          rdState.mergeAccId = top.accId;
+          btnApprove.textContent = `+ Mevcut Hesaba Ekle (${devs.length + 1}. Cihaz)`;
+          btnApprove.className = "btn btn-green";
+          btnApproveNew.classList.remove("hidden");
+        }
+      }
+
       const rec = getReceiptSource(r);
       const stage = $("rdReceiptStage");
       const tools = $("rdReceiptTools");
@@ -1194,11 +1352,47 @@
       $("reqDetailModal").classList.remove("hidden");
     }
 
-    async function approveRequest(id) {
+    async function approveRequest(id, mergeAccId = null) {
       const r = state.requests[id];
       if (!r) return;
       const dur = r.plan || "365";
-      const expiresAt = dur === "lifetime" ? 0 : Date.now() + Number(dur) * 86400000;
+      const newExpiry = dur === "lifetime" ? 0 : Date.now() + Number(dur) * 86400000;
+      const reqDev = r.deviceCode ? normalizeCode(r.deviceCode) : "";
+
+      if (mergeAccId && state.accounts[mergeAccId]) {
+        const existing = state.accounts[mergeAccId];
+        const oldDevs = (existing.devices || []).map(d => normalizeCode(d));
+        const mergedDevs = reqDev && !oldDevs.includes(reqDev) ? [...oldDevs, reqDev] : oldDevs;
+        const maxD = existing.maxDevices || MAX_DEVICES;
+        if (mergedDevs.length > maxD) {
+          showToast(`Limit dolu (${oldDevs.length}/${maxD}). Yeni hesap olarak açabilirsiniz.`);
+          return;
+        }
+        const mergedExpiry = (existing.expiresAt === 0 || newExpiry === 0)
+          ? 0
+          : Math.max(Number(existing.expiresAt || 0), newExpiry);
+        const payload = {
+          note: existing.note || r.name || "Başvuru",
+          email: existing.email || r.email || "",
+          phone: existing.phone || r.phone || "",
+          premium: true,
+          maxDevices: maxD,
+          expiresAt: mergedExpiry,
+          devices: mergedDevs,
+          updatedAt: Date.now()
+        };
+        try {
+          await syncAccountAndLicenses(mergeAccId, payload, oldDevs);
+          if (!state.isDemo) await fbFetch(`requests/${encodeURIComponent(id)}`, { method: "DELETE" });
+          delete state.requests[id];
+          if (state.isDemo) saveDemo();
+          $("reqDetailModal").classList.add("hidden");
+          renderAll();
+          showToast(`${payload.note} hesabına eklendi (${mergedDevs.length}/${maxD} cihaz)!`);
+        } catch (err) { showToast("Hata: " + err.message); }
+        return;
+      }
+
       const accId = "ACC-" + Date.now().toString(36).toUpperCase();
       const payload = {
         note: r.name || "Başvuru",
@@ -1206,8 +1400,8 @@
         phone: r.phone || "",
         premium: true,
         maxDevices: MAX_DEVICES,
-        expiresAt,
-        devices: r.deviceCode ? [normalizeCode(r.deviceCode)] : [],
+        expiresAt: newExpiry,
+        devices: reqDev ? [reqDev] : [],
         updatedAt: Date.now()
       };
       try {
@@ -1217,7 +1411,7 @@
         if (state.isDemo) saveDemo();
         $("reqDetailModal").classList.add("hidden");
         renderAll();
-        showToast("Başvuru onaylandı ve lisans açıldı!");
+        showToast("Başvuru onaylandı ve yeni hesap açıldı!");
       } catch (err) { showToast("Hata: " + err.message); }
     }
 
@@ -1244,7 +1438,8 @@
       a.click();
       a.remove();
     });
-    $("btnRdApprove").addEventListener("click", () => { if (rdState.id) approveRequest(rdState.id); });
+    $("btnRdApprove").addEventListener("click", () => { if (rdState.id) approveRequest(rdState.id, rdState.mergeAccId); });
+    $("btnRdApproveNew").addEventListener("click", () => { if (rdState.id) approveRequest(rdState.id, null); });
     $("btnRdReject").addEventListener("click", () => {
       if (!rdState.id) return;
       const r = state.requests[rdState.id];
@@ -1276,7 +1471,12 @@
         if (btn.dataset.reqAct === "detail") {
           openRequestDetail(id);
         } else if (btn.dataset.reqAct === "approve") {
-          await approveRequest(id);
+          const matches = findMatchingAccounts(r);
+          if (matches.length) {
+            openRequestDetail(id);
+          } else {
+            await approveRequest(id, null);
+          }
         } else if (btn.dataset.reqAct === "del") {
           state.pendingDelete = { kind: "request", id };
           $("deleteModalMsg").textContent = `${r.name || id} başvurusunu silmek istiyor musunuz?`;
