@@ -1234,7 +1234,7 @@
           <div class="lbl">Telefon</div>
           <div class="val">
             <span>${escapeHtml(r.phone || "—")}</span>
-            ${r.phone ? `<span><button class="btn btn-sm" type="button" data-copy="${escapeHtml(r.phone)}" data-label="Telefon">Kopyala</button> ${waPhone ? `<a class="btn btn-sm" href="https://wa.me/${waPhone}" target="_blank" rel="noopener" style="text-decoration:none;">WhatsApp</a>` : ""}</span>` : ""}
+            ${r.phone ? `<span><button class="btn btn-sm" type="button" data-copy="${escapeHtml(r.phone)}" data-label="Telefon">Kopyala</button> ${waPhone ? `<a class="btn btn-sm" href="https://wa.me/${waPhone}" target="_blank" rel="noopener" style="text-decoration:none;">WhatsApp</a> <a class="btn btn-sm" href="https://t.me/+${waPhone}" target="_blank" rel="noopener" style="text-decoration:none;">Telegram</a>` : ""}</span>` : ""}
           </div>
         </div>
         <div class="req-field">
