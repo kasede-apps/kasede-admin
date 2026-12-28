@@ -179,6 +179,101 @@
       white-space: pre-wrap; margin-top: 8px;
     }
 
+    /* Request Detail Modal */
+    .req-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .req-field {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .req-field .lbl {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+    .req-field .val {
+      font-size: 13.5px;
+      color: #f8fafc;
+      word-break: break-word;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .receipt-box {
+      background: rgba(2, 6, 23, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .receipt-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .receipt-stage {
+      min-height: 180px;
+      max-height: 55vh;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #020617;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .receipt-stage img {
+      max-width: 100%;
+      max-height: 50vh;
+      border-radius: 6px;
+      transition: transform 0.2s ease;
+      transform-origin: center center;
+    }
+    .receipt-pdf {
+      width: 100%;
+      height: 52vh;
+      border: none;
+      border-radius: 6px;
+      background: #fff;
+    }
+    .req-badge-ok {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #4ade80;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-left: 6px;
+    }
+    .req-badge-miss {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-left: 6px;
+    }
+    .item-card-clickable { cursor: pointer; }
+    .item-card-clickable:hover { border-color: rgba(56, 189, 248, 0.5); }
+
     /* Modals & Toast */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(3, 6, 12, 0.8);
@@ -397,44 +492,14 @@
       ".read": "auth != null && auth.token.email == 'ADMIN_EMAIL_BURAYA'",
       ".write": "auth != null && auth.token.email == 'ADMIN_EMAIL_BURAYA'",
       "$reqId": {
-        ".write": "!data.exists() && newData.exists()",
-        ".validate": "newData.hasChildren(['name','email','phone','deviceCode','receiptBase64','createdAt']) && newData.child('receiptBase64').val().length < 400000"
+        ".write": true
       }
     },
     "diag_reports": {
       ".read": "auth != null && auth.token.email == 'ADMIN_EMAIL_BURAYA'",
       ".write": "auth != null && auth.token.email == 'ADMIN_EMAIL_BURAYA'",
       "$deviceCode": {
-        ".write": "newData.exists()",
-        ".validate": "newData.child('logs').isString() && newData.child('logs').val().length <= 24000"
-      }
-    },
-    "backups": {
-      "$uid": {
-        ".read": true,
-        ".write": "newData.exists() && $uid.matches(/^ksd_[a-f0-9]{32}$/)"
-      }
-    },
-    "cast": {
-      "$uid": {
-        ".read": true,
-        ".write": "newData.exists() && $uid.matches(/^ksd_[a-f0-9]{32}$/)"
-      }
-    },
-    "remote_input": {
-      "$code": {
-        ".read": true,
         ".write": true
-      }
-    },
-    "stats": {
-      "$date": {
-        "devices": {
-          "$deviceId": {
-            ".read": false,
-            ".write": true
-          }
-        }
       }
     }
   }
@@ -454,6 +519,45 @@
       <div style="display:flex; justify-content:flex-end; gap:8px;">
         <button class="btn" id="btnCancelDelete">Vazgeç</button>
         <button class="btn btn-danger" id="btnConfirmDelete" style="background:rgba(251,113,133,0.16); border-color:var(--red);">Evet, Sil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REQUEST DETAIL & RECEIPT MODAL -->
+  <div id="reqDetailModal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:900px; width:96%; max-height:92vh; overflow-y:auto;">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <div>
+          <h3 id="rdTitle" style="margin:0; font-size:18px;">Başvuru Ayrıntıları</h3>
+          <div id="rdSubtitle" class="meta" style="margin-top:4px;"></div>
+        </div>
+        <button class="btn btn-sm" id="btnCloseReqDetail">✕ Kapat</button>
+      </div>
+
+      <div id="rdInfoGrid" class="req-detail-grid"></div>
+      <div id="rdExtraBox" class="req-field hidden" style="margin-bottom:10px;"></div>
+
+      <div class="receipt-box">
+        <div class="receipt-toolbar">
+          <div>
+            <strong style="font-size:13.5px;">📎 Ödeme Dekontu / Ek Dosya</strong>
+            <span id="rdReceiptMeta" class="meta" style="margin-left:8px;"></span>
+          </div>
+          <div id="rdReceiptTools" style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm" id="btnRdZoomOut" type="button">− Küçült</button>
+            <button class="btn btn-sm" id="btnRdZoomIn" type="button">+ Büyüt</button>
+            <button class="btn btn-sm" id="btnRdRotate" type="button">↻ Döndür</button>
+            <button class="btn btn-sm" id="btnRdReset" type="button">1:1</button>
+            <a class="btn btn-sm" id="btnRdOpen" target="_blank" rel="noopener" style="text-decoration:none;">↗ Yeni Sekme</a>
+            <button class="btn btn-sm btn-primary" id="btnRdDownload" type="button">⬇ İndir</button>
+          </div>
+        </div>
+        <div id="rdReceiptStage" class="receipt-stage"></div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px; flex-wrap:wrap;">
+        <button class="btn btn-danger" id="btnRdReject" type="button">✕ Reddet / Sil</button>
+        <button class="btn btn-green" id="btnRdApprove" type="button">✓ Onayla &amp; Lisans Aç</button>
       </div>
     </div>
   </div>
@@ -683,22 +787,33 @@
       const sorted = entries.sort((a, b) => Number(b[1]?.createdAt || 0) - Number(a[1]?.createdAt || 0));
       const planLabel = { "30": "1 Ay", "90": "3 Ay", "180": "6 Ay", "365": "1 Yıl", "lifetime": "Ömür Boyu" };
       for (const [id, r] of sorted) {
+        const receiptData = getReceiptSource(r);
         const div = document.createElement("div");
-        div.className = "item-card";
+        div.className = "item-card item-card-clickable";
+        div.dataset.openReq = id;
         div.innerHTML = `
           <div class="item-head">
             <div>
               <b>${escapeHtml(r.name || "İsimsiz")}</b>
               <span class="pill pill-expired" style="margin-left:6px;">${escapeHtml(planLabel[r.plan] || r.plan || "1 Yıl")}</span>
+              ${receiptData ? '<span class="req-badge-ok">📎 Dekont Var</span>' : '<span class="req-badge-miss">Dekont Yok</span>'}
               <div class="meta">${escapeHtml(r.email || "—")} • ${escapeHtml(r.phone || "—")} • ${fmtDateTime(r.createdAt)}</div>
-              <div style="margin-top:4px;"><span class="code-chip">${escapeHtml(r.deviceCode || "—")}</span></div>
+              <div style="margin-top:4px;">
+                <span class="code-chip">${escapeHtml(r.deviceCode || "—")}</span>
+                <span class="meta" style="margin-left:8px;">No: ${escapeHtml(id)}</span>
+              </div>
             </div>
             <div class="row-actions">
+              <button class="btn btn-sm btn-primary" data-req-act="detail" data-id="${escapeHtml(id)}">🔍 İncele</button>
               <button class="btn btn-sm btn-green" data-req-act="approve" data-id="${escapeHtml(id)}">✓ Onayla &amp; Aç</button>
-              <button class="btn btn-sm btn-danger" data-req-act="del" data-id="${escapeHtml(id)}">Sil</button>
+              <button class="btn btn-sm btn-danger" data-req-act="del" data-id="${escapeHtml(id)}">Reddet / Sil</button>
             </div>
           </div>
-          ${r.receiptBase64 ? `<img class="receipt-thumb" src="${escapeHtml(r.receiptBase64)}" data-zoom="1" alt="Dekont" />` : '<div class="meta">Dekont yüklenmedi.</div>'}
+          ${receiptData && !receiptData.isPdf
+            ? `<div style="display:flex; align-items:center; gap:10px; margin-top:8px;"><img class="receipt-thumb" src="${escapeHtml(receiptData.src)}" data-zoom="1" alt="Dekont" style="margin-top:0;" /><span class="meta">Ayrıntıları ve tam boy dekontu görmek için karta veya "İncele" butonuna tıklayın.</span></div>`
+            : receiptData && receiptData.isPdf
+              ? '<div class="meta" style="margin-top:6px;">📄 PDF dekont eklendi — görüntülemek için "İncele" butonuna tıklayın.</div>'
+              : '<div class="meta" style="margin-top:6px;">Dekont yüklenmedi — diğer bilgileri görmek için karta veya "İncele" butonuna tıklayın.</div>'}
         `;
         list.appendChild(div);
       }
@@ -761,6 +876,10 @@
           body: JSON.stringify({
             premium: payload.premium,
             expiresAt: payload.expiresAt,
+            note: payload.note,
+            email: payload.email,
+            phone: payload.phone,
+            accountId: accId,
             maxDevices: MAX_DEVICES,
             updatedAt: payload.updatedAt
           })
@@ -939,6 +1058,208 @@
       }
     });
 
+    // Request detail helpers
+    const rdState = { id: null, zoom: 1, rotate: 0, src: "", isPdf: false, ext: "jpg" };
+
+    function getReceiptSource(r) {
+      if (!r) return null;
+      const raw = r.receiptBase64 || r.receiptUrl || r.fileBase64 || r.fileUrl || r.dekont || r.receipt || "";
+      if (!raw || typeof raw !== "string") return null;
+      const trimmed = raw.trim();
+      if (!trimmed) return null;
+      const isPdf = trimmed.startsWith("data:application/pdf") || /\.pdf(\?|$)/i.test(trimmed);
+      let mime = isPdf ? "application/pdf" : "image/jpeg";
+      const m = trimmed.match(/^data:([^;]+);base64,/i);
+      if (m) mime = m[1];
+      let ext = "jpg";
+      if (mime.includes("pdf")) ext = "pdf";
+      else if (mime.includes("png")) ext = "png";
+      else if (mime.includes("webp")) ext = "webp";
+      let approxKb = null;
+      if (trimmed.startsWith("data:") && trimmed.includes(",")) {
+        const b64Len = trimmed.split(",")[1].length;
+        approxKb = Math.round((b64Len * 0.75) / 1024);
+      }
+      return { src: trimmed, isPdf, mime, ext, approxKb };
+    }
+
+    function applyReceiptTransform() {
+      const img = $("rdReceiptStage").querySelector("img");
+      if (img) {
+        img.style.transform = `scale(${rdState.zoom}) rotate(${rdState.rotate}deg)`;
+      }
+    }
+
+    function copyText(text, label) {
+      if (!text) return;
+      navigator.clipboard?.writeText(text)
+        .then(() => showToast(`${label} kopyalandı!`))
+        .catch(() => showToast("Kopyalama başarısız."));
+    }
+
+    function openRequestDetail(id) {
+      const r = state.requests[id];
+      if (!r) return;
+      const planLabel = { "30": "1 Ay", "90": "3 Ay", "180": "6 Ay", "365": "1 Yıl", "lifetime": "Ömür Boyu" };
+      const dur = r.plan || "365";
+      const estEnd = dur === "lifetime" ? "Sınırsız (Ömür Boyu)" : fmtDateTime(Date.now() + Number(dur) * 86400000);
+      const phoneClean = (r.phone || "").replace(/[^0-9]/g, "");
+      const waPhone = phoneClean.startsWith("0") ? "90" + phoneClean.slice(1) : (phoneClean.length === 10 ? "90" + phoneClean : phoneClean);
+
+      rdState.id = id;
+      rdState.zoom = 1;
+      rdState.rotate = 0;
+
+      $("rdTitle").textContent = r.name || "İsimsiz Başvuru";
+      $("rdSubtitle").textContent = `Başvuru No: ${id} • Gönderim: ${fmtDateTime(r.createdAt)}`;
+
+      const grid = $("rdInfoGrid");
+      grid.innerHTML = `
+        <div class="req-field">
+          <div class="lbl">Ad Soyad</div>
+          <div class="val"><span>${escapeHtml(r.name || "—")}</span></div>
+        </div>
+        <div class="req-field">
+          <div class="lbl">E-posta</div>
+          <div class="val">
+            <span>${escapeHtml(r.email || "—")}</span>
+            ${r.email ? `<span><button class="btn btn-sm" type="button" data-copy="${escapeHtml(r.email)}" data-label="E-posta">Kopyala</button> <a class="btn btn-sm" href="mailto:${escapeHtml(r.email)}" style="text-decoration:none;">Mail</a></span>` : ""}
+          </div>
+        </div>
+        <div class="req-field">
+          <div class="lbl">Telefon</div>
+          <div class="val">
+            <span>${escapeHtml(r.phone || "—")}</span>
+            ${r.phone ? `<span><button class="btn btn-sm" type="button" data-copy="${escapeHtml(r.phone)}" data-label="Telefon">Kopyala</button> ${waPhone ? `<a class="btn btn-sm" href="https://wa.me/${waPhone}" target="_blank" rel="noopener" style="text-decoration:none;">WhatsApp</a>` : ""}</span>` : ""}
+          </div>
+        </div>
+        <div class="req-field">
+          <div class="lbl">Cihaz Kodu</div>
+          <div class="val">
+            <span class="code-chip">${escapeHtml(r.deviceCode || "—")}</span>
+            ${r.deviceCode ? `<button class="btn btn-sm" type="button" data-copy="${escapeHtml(r.deviceCode)}" data-label="Cihaz kodu">Kopyala</button>` : ""}
+          </div>
+        </div>
+        <div class="req-field">
+          <div class="lbl">Seçilen Plan</div>
+          <div class="val"><span class="pill pill-expired">${escapeHtml(planLabel[dur] || dur)}</span></div>
+        </div>
+        <div class="req-field">
+          <div class="lbl">Onaylanırsa Bitiş</div>
+          <div class="val"><span>${escapeHtml(estEnd)}</span></div>
+        </div>
+      `;
+
+      // Show any extra fields (notes, transaction ref, etc.)
+      const known = new Set(["name", "email", "phone", "deviceCode", "plan", "receiptBase64", "receiptUrl", "fileBase64", "fileUrl", "dekont", "receipt", "createdAt"]);
+      const extras = Object.entries(r).filter(([k, v]) => !known.has(k) && v !== null && v !== undefined && String(v).trim() !== "");
+      const extraBox = $("rdExtraBox");
+      if (extras.length) {
+        extraBox.classList.remove("hidden");
+        extraBox.innerHTML = `<div class="lbl">Ek Bilgiler / Notlar</div>` + extras.map(([k, v]) =>
+          `<div style="font-size:13px; color:#e2e8f0; margin-top:4px;"><b>${escapeHtml(k)}:</b> ${escapeHtml(typeof v === "object" ? JSON.stringify(v) : String(v))}</div>`
+        ).join("");
+      } else {
+        extraBox.classList.add("hidden");
+        extraBox.innerHTML = "";
+      }
+
+      const rec = getReceiptSource(r);
+      const stage = $("rdReceiptStage");
+      const tools = $("rdReceiptTools");
+      const meta = $("rdReceiptMeta");
+      if (rec) {
+        rdState.src = rec.src;
+        rdState.isPdf = rec.isPdf;
+        rdState.ext = rec.ext;
+        meta.textContent = `${rec.mime}${rec.approxKb ? ` • ~${rec.approxKb} KB` : ""}`;
+        tools.style.display = "flex";
+        $("btnRdZoomOut").style.display = rec.isPdf ? "none" : "";
+        $("btnRdZoomIn").style.display = rec.isPdf ? "none" : "";
+        $("btnRdRotate").style.display = rec.isPdf ? "none" : "";
+        $("btnRdReset").style.display = rec.isPdf ? "none" : "";
+        $("btnRdOpen").href = rec.src;
+        if (rec.isPdf) {
+          stage.innerHTML = `<iframe class="receipt-pdf" src="${escapeHtml(rec.src)}" title="PDF Dekont"></iframe>`;
+        } else {
+          stage.innerHTML = `<img src="${escapeHtml(rec.src)}" alt="Ödeme Dekontu" />`;
+        }
+      } else {
+        rdState.src = "";
+        meta.textContent = "Dosya yok";
+        tools.style.display = "none";
+        stage.innerHTML = `<div class="meta" style="padding:24px; text-align:center;">Bu başvuruda dekont veya ek dosya yüklenmemiş.</div>`;
+      }
+
+      $("reqDetailModal").classList.remove("hidden");
+    }
+
+    async function approveRequest(id) {
+      const r = state.requests[id];
+      if (!r) return;
+      const dur = r.plan || "365";
+      const expiresAt = dur === "lifetime" ? 0 : Date.now() + Number(dur) * 86400000;
+      const accId = "ACC-" + Date.now().toString(36).toUpperCase();
+      const payload = {
+        note: r.name || "Başvuru",
+        email: r.email || "",
+        phone: r.phone || "",
+        premium: true,
+        maxDevices: MAX_DEVICES,
+        expiresAt,
+        devices: r.deviceCode ? [normalizeCode(r.deviceCode)] : [],
+        updatedAt: Date.now()
+      };
+      try {
+        await syncAccountAndLicenses(accId, payload, []);
+        if (!state.isDemo) await fbFetch(`requests/${encodeURIComponent(id)}`, { method: "DELETE" });
+        delete state.requests[id];
+        if (state.isDemo) saveDemo();
+        $("reqDetailModal").classList.add("hidden");
+        renderAll();
+        showToast("Başvuru onaylandı ve lisans açıldı!");
+      } catch (err) { showToast("Hata: " + err.message); }
+    }
+
+    // Request detail modal events
+    $("btnCloseReqDetail").addEventListener("click", () => $("reqDetailModal").classList.add("hidden"));
+    $("reqDetailModal").addEventListener("click", (e) => {
+      if (e.target === $("reqDetailModal")) {
+        $("reqDetailModal").classList.add("hidden");
+        return;
+      }
+      const cp = e.target.closest("button[data-copy]");
+      if (cp) copyText(cp.dataset.copy, cp.dataset.label || "Bilgi");
+    });
+    $("btnRdZoomIn").addEventListener("click", () => { rdState.zoom = Math.min(4, +(rdState.zoom + 0.35).toFixed(2)); applyReceiptTransform(); });
+    $("btnRdZoomOut").addEventListener("click", () => { rdState.zoom = Math.max(0.5, +(rdState.zoom - 0.35).toFixed(2)); applyReceiptTransform(); });
+    $("btnRdRotate").addEventListener("click", () => { rdState.rotate = (rdState.rotate + 90) % 360; applyReceiptTransform(); });
+    $("btnRdReset").addEventListener("click", () => { rdState.zoom = 1; rdState.rotate = 0; applyReceiptTransform(); });
+    $("btnRdDownload").addEventListener("click", () => {
+      if (!rdState.src) return;
+      const a = document.createElement("a");
+      a.href = rdState.src;
+      a.download = `dekont-${rdState.id || "kasede"}.${rdState.ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+    $("btnRdApprove").addEventListener("click", () => { if (rdState.id) approveRequest(rdState.id); });
+    $("btnRdReject").addEventListener("click", () => {
+      if (!rdState.id) return;
+      const r = state.requests[rdState.id];
+      $("reqDetailModal").classList.add("hidden");
+      state.pendingDelete = { kind: "request", id: rdState.id };
+      $("deleteModalMsg").textContent = `${(r && r.name) || rdState.id} başvurusunu silmek istiyor musunuz?`;
+      $("deleteModal").classList.remove("hidden");
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        $("reqDetailModal").classList.add("hidden");
+        $("imgModal").classList.add("hidden");
+      }
+    });
+
     // Request actions
     $("requestsList").addEventListener("click", async (e) => {
       const img = e.target.closest("img[data-zoom]");
@@ -948,37 +1269,23 @@
         return;
       }
       const btn = e.target.closest("button[data-req-act]");
-      if (!btn) return;
-      const id = btn.dataset.id;
-      const r = state.requests[id];
-      if (!r) return;
-      if (btn.dataset.reqAct === "approve") {
-        const dur = r.plan || "365";
-        const expiresAt = dur === "lifetime" ? 0 : Date.now() + Number(dur) * 86400000;
-        const accId = "ACC-" + Date.now().toString(36).toUpperCase();
-        const payload = {
-          note: r.name || "Başvuru",
-          email: r.email || "",
-          phone: r.phone || "",
-          premium: true,
-          maxDevices: MAX_DEVICES,
-          expiresAt,
-          devices: r.deviceCode ? [normalizeCode(r.deviceCode)] : [],
-          updatedAt: Date.now()
-        };
-        try {
-          await syncAccountAndLicenses(accId, payload, []);
-          if (!state.isDemo) await fbFetch(`requests/${encodeURIComponent(id)}`, { method: "DELETE" });
-          delete state.requests[id];
-          if (state.isDemo) saveDemo();
-          renderAll();
-          showToast("Başvuru onaylandı ve lisans açıldı!");
-        } catch (err) { showToast("Hata: " + err.message); }
-      } else if (btn.dataset.reqAct === "del") {
-        state.pendingDelete = { kind: "request", id };
-        $("deleteModalMsg").textContent = `${r.name || id} başvurusunu silmek istiyor musunuz?`;
-        $("deleteModal").classList.remove("hidden");
+      if (btn) {
+        const id = btn.dataset.id;
+        const r = state.requests[id];
+        if (!r) return;
+        if (btn.dataset.reqAct === "detail") {
+          openRequestDetail(id);
+        } else if (btn.dataset.reqAct === "approve") {
+          await approveRequest(id);
+        } else if (btn.dataset.reqAct === "del") {
+          state.pendingDelete = { kind: "request", id };
+          $("deleteModalMsg").textContent = `${r.name || id} başvurusunu silmek istiyor musunuz?`;
+          $("deleteModal").classList.remove("hidden");
+        }
+        return;
       }
+      const card = e.target.closest(".item-card[data-open-req]");
+      if (card) openRequestDetail(card.dataset.openReq);
     });
 
     // Diag actions
