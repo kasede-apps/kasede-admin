@@ -1,6 +1,6 @@
 {
-  "versionCode": 151,
-  "versionName": "5.2.27",
+  "versionCode": 152,
+  "versionName": "5.2.28",
   "apkUrl": "https://github.com/kasede-apps/kasede-admin/releases/latest/download/kasede-tv.apk",
-  "changelog": "Dizi Önceki/Sonraki Bölüm butonları düzeltildi, Sezon odaklanması kilitlendi, Kaldığın Yer Klasik Diziler ve Sinematik görünüme eklendi ve +18 filtrelemesi yapıldı."
+  "changelog": "Ana sayfa KasedeShare afişleri ve üst çubuk butonu, onaylı arkadaşlık istekleri, +18 canlı Açık/Kapalı durumu, Premium özellik listesi ve Ayarlar Kapat odak düzeltmesi eklendi."
 }
