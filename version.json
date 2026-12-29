@@ -1,6 +1,6 @@
 {
-  "versionCode": 140,
-  "versionName": "5.2.16",
+  "versionCode": 141,
+  "versionName": "5.2.17",
   "apkUrl": "https://github.com/kasede-apps/kasede-admin/releases/latest/download/kasede-tv.apk",
   "notes": "KasedeShare eklendi: arkadas kodu, QR kod, 10 uzerinden oylama ve Daha Sonra Oyla.",
   "force": false
