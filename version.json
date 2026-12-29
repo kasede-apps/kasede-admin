@@ -1,7 +1,6 @@
 {
-  "versionCode": 146,
-  "versionName": "5.2.22",
+  "versionCode": 151,
+  "versionName": "5.2.27",
   "apkUrl": "https://github.com/kasede-apps/kasede-admin/releases/latest/download/kasede-tv.apk",
-  "notes": "Profil gecisi, Cocuk Modu +18 kategori filtresi ve saglayici kilidi, cerceveli gorev silme onayi ve kanal secerek hatirlatici eklendi.",
-  "force": false
+  "changelog": "Dizi Önceki/Sonraki Bölüm butonları düzeltildi, Sezon odaklanması kilitlendi, Kaldığın Yer Klasik Diziler ve Sinematik görünüme eklendi ve +18 filtrelemesi yapıldı."
 }
