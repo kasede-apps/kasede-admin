@@ -1,6 +1,6 @@
 {
-  "versionCode": 152,
-  "versionName": "5.2.28",
+  "versionCode": 153,
+  "versionName": "5.2.29",
   "apkUrl": "https://github.com/kasede-apps/kasede-admin/releases/latest/download/kasede-tv.apk",
-  "changelog": "Ana sayfa KasedeShare afişleri ve üst çubuk butonu, onaylı arkadaşlık istekleri, +18 canlı Açık/Kapalı durumu, Premium özellik listesi ve Ayarlar Kapat odak düzeltmesi eklendi."
+  "changelog": "Telefon kaydırma hareketleri (kanal geçişi ve kenar menüleri), kompakt Sinematik başlık, Bulut tekilleştirme/kayıt ve tıklanabilir/kopyalanabilir LAN adresi eklendi."
 }
