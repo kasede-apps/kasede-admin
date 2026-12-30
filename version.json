@@ -1,6 +1,6 @@
 {
-  "versionCode": 153,
-  "versionName": "5.2.29",
+  "versionCode": 155,
+  "versionName": "5.2.31",
   "apkUrl": "https://github.com/kasede-apps/kasede-admin/releases/latest/download/kasede-tv.apk",
-  "changelog": "Telefon kaydırma hareketleri (kanal geçişi ve kenar menüleri), kompakt Sinematik başlık, Bulut tekilleştirme/kayıt ve tıklanabilir/kopyalanabilir LAN adresi eklendi."
+  "changelog": "SetupActivity Bulut sekmesi güncellendi: Bulut başlığı, E-posta Adresi, 8 haneli PIN ve Buluta Yedeği Yükle butonu eklendi."
 }
