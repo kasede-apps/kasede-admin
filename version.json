@@ -1,6 +1,6 @@
 {
-  "versionCode": 163,
-  "versionName": "5.2.39",
+  "versionCode": 164,
+  "versionName": "5.2.40",
   "apkUrl": "https://github.com/kasede-apps/kasede-admin/releases/latest/download/kasede-tv.apk",
   "changelog": "SetupActivity Bulut sekmesi güncellendi: Bulut başlığı, E-posta Adresi, 8 haneli PIN ve Buluta Yedeği Yükle butonu eklendi."
 }
