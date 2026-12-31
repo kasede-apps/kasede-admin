@@ -1,6 +1,7 @@
 {
-  "versionCode": 168,
-  "versionName": "5.2.44",
-  "apkUrl": "https://github.com/kasede-apps/kasede-admin/releases/latest/download/kasede-tv.apk",
-  "changelog": "SetupActivity Bulut sekmesi güncellendi: Bulut başlığı, E-posta Adresi, 8 haneli PIN ve Buluta Yedeği Yükle butonu eklendi."
+    "versionCode":  169,
+    "versionName":  "5.2.45",
+    "apkUrl":  "https://github.com/kasede-apps/kasede-admin/releases/latest/download/kasede-tv.apk",
+    "changelog":  "Kumanda D-pad odak kilidi düzeltmesi: Kanal, kategori ve EPG sütunlarında yukarı/aşağı basılı tutulduğunda imlecin başka sütunlara kayması önlendi.",
+    "notes":  "Kumanda D-pad odak kilidi düzeltmesi: Kanal, kategori ve EPG sütunlarında yukarı/aşağı basılı tutulduğunda imlecin başka sütunlara kayması önlendi."
 }
